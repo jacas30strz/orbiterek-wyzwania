@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b365d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Grabnik Wyzwania — Aplikacja PWA</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --p1: #38bdf8;
+      --p2: #f472b6;
+      --ok: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 10px;
+    }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.2px; }
+    header p { margin: 2px 0 10px; font-size: 12px; color: var(--muted); }
+    .route-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    main { padding: 14px 16px; display: grid; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 15px; }
+    .players-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .player-box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .player-box input.name-inp {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 0;
+      margin-bottom: 6px;
+    }
+    .p1-dot { color: var(--p1); }
+    .p2-dot { color: var(--p2); }
+    .stat-line { font-size: 12px; color: var(--muted); margin: 3px 0; }
+    .stat-val { font-size: 16px; font-weight: 700; color: var(--text); }
+    .bar-wrap {
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .bar-fill { height: 100%; width: 0%; transition: width 0.25s ease; }
+    .bar-p1 { background: var(--p1); }
+    .bar-p2 { background: var(--p2); }
+    .add-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
+    select, input[type="number"], textarea {
+      width: 100%;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+    }
+    .btn {
+      background: var(--ok);
+      color: #052e16;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    svg.route-map {
+      width: 100%;
+      height: 220px;
+      background: #0b1220;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+    .diploma {
+      border: 2px solid var(--accent);
+      background: #0b1220;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Grabnik Wyzwania</h1>
+    <p>Aplikacja PWA na telefon • Zapis lokalny + eksport/import dla 2 osób</p>
+    <div class="route-tabs">
+      <button class="tab-btn active" id="tab-orbitrek" onclick="switchRoute('orbitrek')">Orbitrek: 552 km</button>
+      <button class="tab-btn" id="tab-rower" onclick="switchRoute('rower')">Rower: 2380 km</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Uczestnicy (2 osoby)</h2>
+      <div class="players-grid">
+        <div class="player-box">
+          <input class="name-inp" id="name-p1" value="Osoba 1" onchange="updateNames()" />
+          <div class="stat-val" id="km-p1">0.0 km</div>
+          <div class="bar-wrap"><div class="bar-fill bar-p1" id="bar-p1"></div></div>
+          <div class="stat-line" id="stage-p1">Etap 1 • Grabnik</div>
+        </div>
+        <div class="player-box">
+          <input class="name-inp" id="name-p2" value="Osoba 2" onchange="updateNames()" />
+          <div class="stat-val" id="km-p2">0.0 km</div>
+          <div class="bar-wrap"><div class="bar-fill bar-p2" id="bar-p2"></div></div>
+          <div class="stat-line" id="stage-p2">Etap 1 • Grabnik</div>
+        </div>
+      </div>
+
+      <div class="add-row">
+        <select id="add-player">
+          <option value="p1">Osoba 1</option>
+          <option value="p2">Osoba 2</option>
+        </select>
+        <input type="number" id="add-km" step="0.5" min="0.5" placeholder="+ km" />
+        <button class="btn" onclick="addKm()">Dodaj</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 id="map-title">Mapa trasy: Grabnik → Kraków</h2>
+      <svg class="route-map" id="map-svg" viewBox="0 0 400 220"></svg>
+      <div class="legend">
+        <span><strong class="p1-dot">●</strong> <span id="leg-p1">Osoba 1</span></span>
+        <span><strong class="p2-dot">●</strong> <span id="leg-p2">Osoba 2</span></span>
+        <span>Cel: <strong id="goal-label">552 km</strong></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Eksport i import postępów (2 osoby)</h2>
+      <textarea id="code-box" rows="3" placeholder="Kod zapisu JSON/Base64 pojawi się po eksporcie lub wklej go tutaj, aby wczytać..."></textarea>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="exportCode()">Eksportuj kod</button>
+        <button class="btn-secondary" onclick="importCode()">Importuj kod</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="downloadJson()">Pobierz JSON</button>
+        <button class="btn-secondary" onclick="resetRoute()">Reset trasy</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Dyplom ukończenia</h2>
+      <div id="diploma-box" class="diploma">
+        Po osiągnięciu 100% trasy pojawi się tutaj dyplom dla wybranego uczestnika.
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ROUTES = {
+      orbitrek: {
+        title: "Grabnik → Kraków (Orbitrek)",
+        totalKm: 552,
+        stages: 109,
+        cities: ["Grabnik", "Ełk", "Grajewo", "Łomża", "Ostrów Maz.", "Wyszków", "Warszawa", "Grójec", "Radom", "Kielce", "Jędrzejów", "Miechów", "Kraków"],
+        path: "M 310,16 L 315,24 L 312,48 L 302,82 L 282,115 L 288,145 L 274,175 L 260,204"
+      },
+      rower: {
+        title: "Grabnik → Ateny (Rower)",
+        totalKm: 2380,
+        stages: 140,
+        cities: ["Grabnik", "Warszawa", "Kraków", "Budapeszt", "Belgrad", "Skopje", "Saloniki", "Ateny"],
+        path: "M 275,14 L 258,42 L 242,74 L 228,108 L 245,140 L 240,170 L 265,192 L 285,208"
+      }
+    };
+
+    const STORAGE_KEY = "grabnik_fit_state_v1";
+    let currentRoute = "orbitrek";
+
+    let state = {
+      names: { p1: "Osoba 1", p2: "Osoba 2" },
+      progress: {
+        orbitrek: { p1: 0, p2: 0 },
+        rower: { p1: 0, p2: 0 }
+      }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = JSON.parse(raw);
+      } catch (e) {}
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function switchRoute(route) {
+      currentRoute = route;
+      document.getElementById("tab-orbitrek").classList.toggle("active", route === "orbitrek");
+      document.getElementById("tab-rower").classList.toggle("active", route === "rower");
+      render();
+    }
+
+    function updateNames() {
+      state.names.p1 = document.getElementById("name-p1").value.trim() || "Osoba 1";
+      state.names.p2 = document.getElementById("name-p2").value.trim() || "Osoba 2";
+      saveState();
+      render();
+    }
+
+    function addKm() {
+      const who = document.getElementById("add-player").value;
+      const val = parseFloat(document.getElementById("add-km").value);
+      if (isNaN(val) || val <= 0) return showToast("Podaj dodatnią liczbę km");
+      const maxKm = ROUTES[currentRoute].totalKm;
+      state.progress[currentRoute][who] = Math.min(maxKm, state.progress[currentRoute][who] + val);
+      document.getElementById("add-km").value = "";
+      saveState();
+      render();
+      showToast(`Dodano +${val} km`);
+    }
+
+    function getStageInfo(routeKey, km) {
+      const r = ROUTES[routeKey];
+      const frac = Math.min(1, km / r.totalKm);
+      const stage = Math.min(r.stages, Math.max(1, Math.floor(frac * r.stages) + 1));
+      const cityIdx = Math.min(r.cities.length - 1, Math.floor(frac * (r.cities.length - 1)));
+      return { stage, city: r.cities[cityIdx], pct: (frac * 100).toFixed(1) };
+    }
+
+    function renderMap() {
+      const r = ROUTES[currentRoute];
+      const svg = document.getElementById("map-svg");
+      const p1Pct = Math.min(1, state.progress[currentRoute].p1 / r.totalKm);
+      const p2Pct = Math.min(1, state.progress[currentRoute].p2 / r.totalKm);
+
+      svg.innerHTML = `
+        <path id="route-bg" d="${r.path}" fill="none" stroke="#475569" stroke-width="6" stroke-linecap="round" />
+        <path d="${r.path}" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 4" />
+        <circle id="marker-p1" r="7" fill="#38bdf8" stroke="#0f172a" stroke-width="2" />
+        <circle id="marker-p2" r="7" fill="#f472b6" stroke="#0f172a" stroke-width="2" />
+      `;
+      const pathEl = document.getElementById("route-bg");
+      const len = pathEl.getTotalLength();
+      const pt1 = pathEl.getPointAtLength(len * p1Pct);
+      const pt2 = pathEl.getPointAtLength(len * p2Pct);
+      const m1 = document.getElementById("marker-p1");
+      const m2 = document.getElementById("marker-p2");
+      m1.setAttribute("cx", pt1.x); m1.setAttribute("cy", pt1.y);
+      m2.setAttribute("cx", pt2.x); m2.setAttribute("cy", pt2.y);
+    }
+
+    function render() {
+      const r = ROUTES[currentRoute];
+      document.getElementById("name-p1").value = state.names.p1;
+      document.getElementById("name-p2").value = state.names.p2;
+      document.getElementById("add-player").options[0].text = state.names.p1;
+      document.getElementById("add-player").options[1].text = state.names.p2;
+      document.getElementById("leg-p1").textContent = state.names.p1;
+      document.getElementById("leg-p2").textContent = state.names.p2;
+      document.getElementById("map-title").textContent = "Mapa trasy: " + r.title;
+      document.getElementById("goal-label").textContent = r.totalKm + " km";
+
+      const km1 = state.progress[currentRoute].p1;
+      const km2 = state.progress[currentRoute].p2;
+      const info1 = getStageInfo(currentRoute, km1);
+      const info2 = getStageInfo(currentRoute, km2);
+
+      document.getElementById("km-p1").textContent = `${km1.toFixed(1)} / ${r.totalKm} km`;
+      document.getElementById("km-p2").textContent = `${km2.toFixed(1)} / ${r.totalKm} km`;
+      document.getElementById("bar-p1").style.width = info1.pct + "%";
+      document.getElementById("bar-p2").style.width = info2.pct + "%";
+      document.getElementById("stage-p1").textContent = `Etap ${info1.stage}/${r.stages} • ${info1.city} (${info1.pct}%)`;
+      document.getElementById("stage-p2").textContent = `Etap ${info2.stage}/${r.stages} • ${info2.city} (${info2.pct}%)`;
+
+      const finishers = [];
+      if (km1 >= r.totalKm) finishers.push(state.names.p1);
+      if (km2 >= r.totalKm) finishers.push(state.names.p2);
+      const dip = document.getElementById("diploma-box");
+      if (finishers.length > 0) {
+        dip.innerHTML = `<strong>DYPLOM UKOŃCZENIA</strong><br>Trasa: ${r.title}<br>Zdobywcy: <strong>${finishers.join(" oraz ")}</strong>`;
+      } else {
+        dip.textContent = "Po osiągnięciu 100% trasy pojawi się tutaj dyplom dla wybranego uczestnika.";
+      }
+
+      renderMap();
+    }
+
+    function exportCode() {
+      const payload = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+      const box = document.getElementById("code-box");
+      box.value = payload;
+      navigator.clipboard?.writeText(payload).catch(() => {});
+      showToast("Skopiowano kod postępu (2 osoby)");
+    }
+
+    function importCode() {
+      const raw = document.getElementById("code-box").value.trim();
+      if (!raw) return showToast("Wklej kod zapisu");
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (!parsed.progress || !parsed.names) throw new Error("Format");
+        state = parsed;
+        saveState();
+        render();
+        showToast("Zaimportowano postępy obu osób");
+      } catch (e) {
+        showToast("Nieprawidłowy kod zapisu");
+      }
+    }
+
+    function downloadJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "grabnik-wyzwania-2-osoby.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetRoute() {
+      state.progress[currentRoute] = { p1: 0, p2: 0 };
+      saveState();
+      render();
+      showToast("Zresetowano aktywną trasę");
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
